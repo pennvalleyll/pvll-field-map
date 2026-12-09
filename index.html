@@ -296,12 +296,13 @@
             onEachFeature: function (feature, layer) {
                 const fClass = (feature.properties.Feature_Class || '').trim();
                 const fName = (feature.properties.Field_Name || '').trim();
+                const labelText = fName || fClass; // Falls back to Feature_Class if Field_Name is blank
                 const iconEmoji = getAmenityIcon(feature.properties);
                 const geomType = feature.geometry.type;
 
                 if (geomType === 'Point' && fClass !== 'Gopher') {
-                    if (fName) {
-                        layer.bindTooltip(fName, {
+                    if (labelText) {
+                        layer.bindTooltip(labelText, {
                             permanent: true,
                             direction: 'bottom',
                             offset: [0, 8],
@@ -309,14 +310,14 @@
                         });
                     }
                 } else if (geomType !== 'LineString' && geomType !== 'MultiLineString' && fClass !== 'Gopher') {
-                    let labelContent = fName;
+                    let labelContent = labelText;
 
                     if (fClass === 'Restroom') {
                         labelContent = '<span style="font-size: 20px;">🚻</span>';
                     } else if (fClass === 'Snack Shack') {
-                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">🍔 <span style="color: #dc2626;">✚</span></span><br>${fName}</div>`;
+                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">🍔 <span style="color: #dc2626;">✚</span></span><br>${labelText}</div>`;
                     } else if (iconEmoji) {
-                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">${iconEmoji}</span><br>${fName}</div>`;
+                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">${iconEmoji}</span><br>${labelText}</div>`;
                     }
 
                     if (labelContent) {
@@ -327,8 +328,7 @@
                         });
                     }
                 }
-  
-                   
+
                 if (feature.properties.Feature_Class === 'Creek') {
                     layer.on('add', function () {
                         layer.setText(feature.properties.Field_Name, {

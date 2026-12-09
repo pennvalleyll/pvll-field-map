@@ -1808,7 +1808,7 @@
     {
       "type": "Feature",
       "properties": {
-        "Feature_Class": "Buttermaker's Cottage"
+        "Feature_Class": "Buttermakers Cottage"
       },
       "geometry": {
         "type": "Polygon",

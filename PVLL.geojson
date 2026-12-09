@@ -1775,7 +1775,7 @@
     {
       "type": "Feature",
       "properties": {
-        "Feature_Class": "Pickle Ball Court"
+        "Feature_Class": "Pickle Ball Courts"
       },
       "geometry": {
         "type": "Polygon",

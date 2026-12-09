@@ -203,18 +203,28 @@
         }
         
         const amenityIcons = {
-            'Basketball Courts': '🏀',
-            'Bocce Ball Courts': '🔴',
-            'Pickle Ball Courts': '🏓',
-            'Buttermilk Cottage': '🏡',
-            'Music Pavilion': '🎵',
-            'Playground': '🛝'
+            'basketball courts': '🏀',
+            'bocce ball courts': '🔴',
+            'pickle ball courts': '🏓',
+            'pickleball courts': '🏓',
+            'buttermilk cottage': '🏡',
+            'music pavilion': '🎵',
+            'playground': '🛝'
         };
+
+        function getAmenityIcon(props) {
+            if (!props) return null;
+            const fClass = (props.Feature_Class || '').trim().toLowerCase();
+            const fName = (props.Field_Name || '').trim().toLowerCase();
+            return amenityIcons[fClass] || amenityIcons[fName] || null;
+        }
+
         let pointLayers = [];
 
         L.geoJSON(geoData, {
             pointToLayer: function (feature, latlng) {
-                const fClass = feature.properties.Feature_Class;
+                const fClass = (feature.properties.Feature_Class || '').trim();
+                const iconEmoji = getAmenityIcon(feature.properties);
 
                 if (fClass === 'Gopher') {
                     const marker = L.marker(latlng, {
@@ -229,20 +239,23 @@
                     return marker;
                 }
 
-                if (amenityIcons[fClass]) {
+                if (iconEmoji) {
                     return L.marker(latlng, {
                         icon: L.divIcon({
                             className: 'custom-point-icon',
-                            html: `<span style="font-size: 20px; text-shadow: 1px 1px 2px #000;">${amenityIcons[fClass]}</span>`,
+                            html: `<span style="font-size: 20px; text-shadow: 1px 1px 2px #000;">${iconEmoji}</span>`,
                             iconSize: [26, 26],
                             iconAnchor: [13, 13]
                         })
-                   });
+                    });
                 }
+
+        // Fallback so unmatched points still render on the map
+                return L.marker(latlng);
             },
 
             style: function (feature) {
-                const fClass = feature.properties.Feature_Class;
+                const fClass = (feature.properties.Feature_Class || '').trim();
                 const joinId = feature.properties.Join_ID ? feature.properties.Join_ID.trim() : null;
 
                 if (fClass === 'Driveway') {
@@ -260,7 +273,7 @@
                 if (fClass === 'Snack Shack') {
                     return { color: '#a855f7', fillColor: '#9333ea', weight: 2, fillOpacity: 0.6 };
                 }
-                if (amenityIcons[fClass]) {
+                if (getAmenityIcon(feature.properties)) {
                     return { color: '#2dd4bf', fillColor: '#0d9488', weight: 1.5, fillOpacity: 0.45 };
                 }
 
@@ -281,17 +294,29 @@
             },
 
             onEachFeature: function (feature, layer) {
-                const fClass = feature.properties.Feature_Class;
+                const fClass = (feature.properties.Feature_Class || '').trim();
+                const fName = (feature.properties.Field_Name || '').trim();
+                const iconEmoji = getAmenityIcon(feature.properties);
+                const geomType = feature.geometry.type;
 
-                if (feature.geometry.type !== 'LineString' && feature.geometry.type !== 'Point' && fClass !== 'Gopher') {
-                    let labelContent = feature.properties.Field_Name || '';
-        
+                if (geomType === 'Point' && fClass !== 'Gopher') {
+                    if (fName) {
+                        layer.bindTooltip(fName, {
+                            permanent: true,
+                            direction: 'bottom',
+                            offset: [0, 8],
+                            className: 'custom-polygon-label'
+                        });
+                    }
+                } else if (geomType !== 'LineString' && geomType !== 'MultiLineString' && fClass !== 'Gopher') {
+                    let labelContent = fName;
+
                     if (fClass === 'Restroom') {
                         labelContent = '<span style="font-size: 20px;">🚻</span>';
                     } else if (fClass === 'Snack Shack') {
-                        labelContent = '<div style="text-align: center;"><span style="font-size: 20px;">🍔 <span style="color: #dc2626;">✚</span></span><br>' + labelContent + '</div>';
-                    } else if (amenityIcons[fClass]) {
-                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">${amenityIcons[fClass]}</span><br>${labelContent}</div>`;
+                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">🍔 <span style="color: #dc2626;">✚</span></span><br>${fName}</div>`;
+                    } else if (iconEmoji) {
+                        labelContent = `<div style="text-align: center;"><span style="font-size: 20px;">${iconEmoji}</span><br>${fName}</div>`;
                     }
 
                     if (labelContent) {
@@ -302,7 +327,7 @@
                         });
                     }
                 }
-    
+  
                    
                 if (feature.properties.Feature_Class === 'Creek') {
                     layer.on('add', function () {
